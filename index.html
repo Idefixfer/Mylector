@@ -37,10 +37,10 @@
 
 body.reader-sepia{
   --reader-bg:#000000;
-  --reader-fg:#d4b382;
-  --reader-muted:#8c724c;
+  --reader-fg:#c4a06c;
+  --reader-muted:#7c6340;
   --reader-bar-bg:#000000;
-  --reader-border:#1f170f;
+  --reader-border:#1a130c;
 }
 
 body.reader-sans{
@@ -985,6 +985,11 @@ function saveBooksMeta(){
   try{ localStorage.setItem(STORAGE_BOOKS, JSON.stringify(booksMeta)); }catch(_){}
 }
 
+function setThemeColor(hex){
+  const m = document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute('content', hex);
+}
+
 function setStatus(msg, isOk=false){
   const el = $('statusLine');
   if(el){
@@ -1912,6 +1917,7 @@ async function openReader(bookId){
   syncDnfButton();
   $('readerView').classList.remove('bars-hidden');
   $('readerView').classList.remove('hidden');
+  setThemeColor('#000000');
   renderChapter(parsed, savedPageIdx);
 }
 
@@ -2259,6 +2265,7 @@ $('toggleSettingsBtn').addEventListener('click', ()=>{
 $('closeReaderBtn').addEventListener('click', async ()=>{
   $('readerView').classList.add('hidden');
   activeBook = null;
+  setThemeColor('#f5efe6');
   renderLibrary();
   if(prefs.cloudSyncEnabled && currentDirHandle){
     await writeStateToDirHandle(currentDirHandle);
