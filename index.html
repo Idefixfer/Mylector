@@ -33,6 +33,7 @@
   --reader-font-size:1.12rem;
   --reader-line-height:1.74;
   --reader-max-width:68ch;
+  --reader-brightness:1;
 }
 
 body.reader-sepia{
@@ -450,6 +451,7 @@ button{cursor:pointer;touch-action:manipulation}
   z-index:60;
   display:flex;
   flex-direction:column;
+  filter:brightness(var(--reader-brightness, 1));
 }
 
 .reader-top{
@@ -921,7 +923,7 @@ body.reader-sepia .reader-chapters-drawer{
     </div>
   </section>
 
-  <footer class="version-tag">MyLector · v1.1.4</footer>
+  <footer class="version-tag">MyLector · v1.1.5</footer>
 </div>
 
 <div id="readerView" class="reader-view hidden" role="dialog" aria-modal="true" aria-label="Lector EPUB">
@@ -973,6 +975,13 @@ body.reader-sepia .reader-chapters-drawer{
           <button id="columnWidthBtn" class="r-btn" type="button">Columna: Media</button>
         </div>
       </div>
+
+      <div class="setting-box">
+        <div class="setting-label">Brillo de lectura: <span id="brightnessReadout">100%</span></div>
+        <div class="setting-row">
+          <input id="brightnessSlider" class="reader-scrubber" type="range" min="35" max="100" step="1" value="100" aria-label="Brillo de lectura">
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1012,7 +1021,7 @@ body.reader-sepia .reader-chapters-drawer{
 (function(){
 'use strict';
 
-const APP_VERSION = '1.1.4';
+const APP_VERSION = '1.1.5';
 const STORAGE_BOOKS = 'mylector_v3_books_v1';
 const STORAGE_PREFS = 'mylector_v3_prefs_v1';
 const IDB_NAME = 'MyLectorHandlesDB';
@@ -1032,7 +1041,8 @@ const DEFAULT_PREFS = {
   fontFamily: 'serif',
   fontSizeRem: 1.12,
   lineHeightIdx: 1,
-  colWidthIdx: 1
+  colWidthIdx: 1,
+  brightnessPct: 100
 };
 
 const LINE_HEIGHTS = [
@@ -1381,6 +1391,12 @@ function applyPrefs(){
   document.documentElement.style.setProperty('--reader-font-size', prefs.fontSizeRem.toFixed(2) + 'rem');
   document.documentElement.style.setProperty('--reader-line-height', String(lhObj.val));
   document.documentElement.style.setProperty('--reader-max-width', cwObj.val);
+  const bPct = Math.max(35, Math.min(100, Number(prefs.brightnessPct || 100)));
+  document.documentElement.style.setProperty('--reader-brightness', (bPct / 100).toFixed(2));
+  const bSlider = $('brightnessSlider');
+  if(bSlider) bSlider.value = String(bPct);
+  const bReadout = $('brightnessReadout');
+  if(bReadout) bReadout.textContent = bPct + '%';
 
   $('optInkWhite').classList.toggle('active', prefs.ink === 'white');
   $('optInkSepia').classList.toggle('active', prefs.ink === 'sepia');
@@ -2728,6 +2744,18 @@ $('columnWidthBtn').addEventListener('click', ()=>{
   applyPrefs();
   if(activeBook) requestAnimationFrame(()=> layoutPages(activePageIdx));
 });
+
+const brightnessSliderEl = $('brightnessSlider');
+if(brightnessSliderEl){
+  brightnessSliderEl.addEventListener('input', ()=>{
+    const val = Math.max(35, Math.min(100, Number(brightnessSliderEl.value) || 100));
+    prefs.brightnessPct = val;
+    document.documentElement.style.setProperty('--reader-brightness', (val / 100).toFixed(2));
+    const bReadout = $('brightnessReadout');
+    if(bReadout) bReadout.textContent = val + '%';
+    savePrefs();
+  });
+}
 
 (async function init(){
   prefs.folderPanelOpen = false;
