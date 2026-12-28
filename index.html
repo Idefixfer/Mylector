@@ -685,6 +685,96 @@ body.reader-sepia .r-btn.close-btn{
   border-color:#c8a26b;
   color:#000000;
 }
+
+.btn.danger{
+  background:#fff1ef;
+  border-color:#e8b4ae;
+  color:#9c2c20;
+}
+.btn.danger:hover{
+  background:#fde2de;
+  border-color:#d98f86;
+}
+.reader-chapters-drawer{
+  position:fixed;
+  left:12px;
+  right:12px;
+  bottom:78px;
+  max-width:460px;
+  max-height:58vh;
+  background:#111318;
+  border:1px solid var(--reader-border);
+  border-radius:16px;
+  box-shadow:0 16px 40px rgba(0,0,0,.6);
+  z-index:75;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  color:var(--reader-fg);
+}
+body.reader-sepia .reader-chapters-drawer{
+  background:#0a0806;
+  border-color:#2b2117;
+}
+.reader-chapters-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 14px;
+  border-bottom:1px solid var(--reader-border);
+  font-weight:750;
+  font-size:.88rem;
+}
+.reader-chapters-list{
+  overflow-y:auto;
+  padding:6px;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.chapter-item-btn{
+  border:0;
+  background:transparent;
+  color:var(--reader-fg);
+  text-align:left;
+  padding:9px 12px;
+  border-radius:10px;
+  font-size:.86rem;
+  line-height:1.3;
+}
+.chapter-item-btn:hover{
+  background:rgba(255,255,255,.07);
+}
+.chapter-item-btn.active{
+  background:rgba(200,162,107,.18);
+  color:#e6c797;
+  font-weight:700;
+}
+.note-return-bar{
+  position:fixed;
+  left:50%;
+  transform:translateX(-50%);
+  bottom:calc(74px + env(safe-area-inset-bottom));
+  z-index:74;
+  background:#c8a26b;
+  color:#000000;
+  border:0;
+  border-radius:999px;
+  padding:8px 16px;
+  font-size:.82rem;
+  font-weight:800;
+  box-shadow:0 8px 24px rgba(0,0,0,.45);
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.reader-pages-track a{
+  color:inherit;
+  text-decoration:underline;
+  text-decoration-color:#c8a26b;
+  text-underline-offset:2px;
+}
+
 </style>
 </head>
 <body>
@@ -756,6 +846,7 @@ body.reader-sepia .r-btn.close-btn{
         <span>📂 Importar copia (.json)</span>
         <input id="importBackupInput" type="file" accept=".json,application/json" style="display:none">
       </label>
+      <button id="clearLibraryBtn" class="btn danger" type="button" title="Vaciar por completo la estantería y la caché de libros">🗑 Vaciar librería</button>
     </div>
 
     <div id="statusLine" class="status-line" role="status">
@@ -830,7 +921,7 @@ body.reader-sepia .r-btn.close-btn{
     </div>
   </section>
 
-  <footer class="version-tag">MyLector · v1.1.3</footer>
+  <footer class="version-tag">MyLector · v1.1.4</footer>
 </div>
 
 <div id="readerView" class="reader-view hidden" role="dialog" aria-modal="true" aria-label="Lector EPUB">
@@ -889,10 +980,25 @@ body.reader-sepia .r-btn.close-btn{
     <article id="readerArticle" class="reader-pages-track"></article>
   </div>
 
+  <button id="noteReturnBtn" class="note-return-bar hidden" type="button" title="Volver a la página donde estabas antes de abrir la nota">
+    <span>↩ Volver a la lectura</span>
+  </button>
+
+  <div id="readerChaptersDrawer" class="reader-chapters-drawer hidden" role="dialog" aria-label="Índice de capítulos">
+    <div class="reader-chapters-head">
+      <span>Capítulos</span>
+      <button id="closeChaptersDrawerBtn" class="r-btn" type="button" style="min-height:28px;padding:2px 9px;font-size:.76rem;">✕</button>
+    </div>
+    <div id="readerChaptersList" class="reader-chapters-list"></div>
+  </div>
+
   <div class="reader-bottom">
     <input id="pageSlider" class="reader-scrubber" type="range" min="1" max="1" value="1" aria-label="Deslizador de páginas del capítulo">
     <div class="reader-bottom-meta">
-      <span id="readerPageIndicator" class="reader-pct">Pág. 1 / 1</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="openChaptersBtn" class="r-btn" type="button" style="min-height:30px;padding:3px 9px;font-size:.82rem;" title="Ver índice de capítulos" aria-label="Ver índice de capítulos">☰</button>
+        <span id="readerPageIndicator" class="reader-pct">Pág. 1 / 1</span>
+      </div>
       <div style="display:flex;gap:6px;align-items:center;">
         <button id="markUnreadBtn" class="r-btn" type="button" style="min-height:28px;padding:3px 9px;font-size:.74rem;" title="Dejar el libro como sin leer (página 1)">↺ Sin leer</button>
         <button id="toggleDnfBtn" class="r-btn" type="button" style="min-height:28px;padding:3px 9px;font-size:.74rem;" title="Marcar como abandonado (DNF) o volver a Leyendo">✕ DNF</button>
@@ -906,7 +1012,7 @@ body.reader-sepia .r-btn.close-btn{
 (function(){
 'use strict';
 
-const APP_VERSION = '1.1.3';
+const APP_VERSION = '1.1.4';
 const STORAGE_BOOKS = 'mylector_v3_books_v1';
 const STORAGE_PREFS = 'mylector_v3_prefs_v1';
 const IDB_NAME = 'MyLectorHandlesDB';
@@ -958,6 +1064,7 @@ let swipeMaxMove = 0;
 let suppressNextClick = false;
 let isSwiping = false;
 let currentDirHandle = null;
+let noteReturnPos = null;
 
 function loadPrefs(){
   try{
@@ -1170,6 +1277,30 @@ async function saveParsedBookToDb(bookId, parsed){
     console.warn('IndexedDB book save fallback:', err);
     return false;
   }
+}
+
+async function deleteParsedBookFromDb(bookId){
+  try{
+    const db = await openBooksContentDb();
+    await new Promise((resolve)=>{
+      const tx = db.transaction(IDB_BOOKS_STORE, 'readwrite');
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.objectStore(IDB_BOOKS_STORE).delete(bookId);
+    });
+  }catch(_){}
+}
+
+async function clearAllParsedBooksFromDb(){
+  try{
+    const db = await openBooksContentDb();
+    await new Promise((resolve)=>{
+      const tx = db.transaction(IDB_BOOKS_STORE, 'readwrite');
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.objectStore(IDB_BOOKS_STORE).clear();
+    });
+  }catch(_){}
 }
 
 async function loadParsedBookFromDb(bookId){
@@ -1466,7 +1597,7 @@ async function parseEpubFile(file){
   return { title, author, coverDataUrl, chapters };
 }
 
-async function ingestEpubFiles(fileList, folderLabel=''){
+async function ingestEpubFiles(fileList, folderLabel='', syncDelete=false){
   const epubFiles = Array.from(fileList || []).filter(f => f && f.name && f.name.toLowerCase().endsWith('.epub'));
   if(!epubFiles.length){
     setStatus('No se encontraron archivos .epub en la carpeta seleccionada.');
@@ -1475,6 +1606,7 @@ async function ingestEpubFiles(fileList, folderLabel=''){
 
   let addedNew = 0;
   let alreadyPresent = 0;
+  const seenIds = new Set();
   const failedFiles = [];
 
   for(const file of epubFiles){
@@ -1482,6 +1614,7 @@ async function ingestEpubFiles(fileList, folderLabel=''){
       setStatus(`Revisando «${file.name}»…`);
       const parsed = await parseEpubFile(file);
       const bookId = `${parsed.title}__${parsed.author}`.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 60);
+      seenIds.add(bookId);
 
       let existing = booksMeta.find(b => b.id === bookId);
       if(!existing){
@@ -1519,10 +1652,28 @@ async function ingestEpubFiles(fileList, folderLabel=''){
     }
   }
 
+  let removedCount = 0;
+  if(syncDelete && epubFiles.length > 0){
+    const targetFolder = folderLabel || prefs.folderName || 'Local';
+    const keep = [];
+    for(const b of booksMeta){
+      const sameFolder = !b.folder || b.folder === targetFolder;
+      if(sameFolder && !seenIds.has(b.id) && failedFiles.length === 0){
+        parsedCache.delete(b.id);
+        await deleteParsedBookFromDb(b.id);
+        removedCount++;
+      } else {
+        keep.push(b);
+      }
+    }
+    booksMeta = keep;
+  }
+
   saveBooksMeta();
   renderLibrary();
 
   const where = folderLabel ? ` en «${folderLabel}»` : '';
+  const rmNote = removedCount > 0 ? ` · ${removedCount} eliminado(s)` : '';
   const errNote = failedFiles.length
     ? ` · ${failedFiles.length} con error: ${failedFiles[0]}${failedFiles.length > 1 ? '…' : ''}`
     : '';
@@ -2013,7 +2164,7 @@ $('pickFolderBtn').addEventListener('click', async ()=>{
         }
       }
       const files = await collectEpubsFromDirHandle(handle);
-      await ingestEpubFiles(files, prefs.folderName);
+      await ingestEpubFiles(files, prefs.folderName, true);
       if(prefs.cloudSyncEnabled){
         await writeStateToDirHandle(handle);
       }
@@ -2072,7 +2223,7 @@ $('rescanFolderBtn').addEventListener('click', async ()=>{
         }
       }
       const files = await collectEpubsFromDirHandle(currentDirHandle);
-      await ingestEpubFiles(files, prefs.folderName);
+      await ingestEpubFiles(files, prefs.folderName, true);
       if(prefs.cloudSyncEnabled){
         await writeStateToDirHandle(currentDirHandle);
       }
@@ -2288,6 +2439,113 @@ $('toggleSettingsBtn').addEventListener('click', ()=>{
   $('toggleSettingsBtn').setAttribute('aria-expanded', String(!isHidden));
 });
 
+
+const clearLibraryBtn = $('clearLibraryBtn');
+if(clearLibraryBtn){
+  clearLibraryBtn.addEventListener('click', async ()=>{
+    if(!confirm('¿Vaciar toda la librería y reiniciar la estantería? Se borrarán los libros cargados y su progreso local.')) return;
+    booksMeta = [];
+    parsedCache.clear();
+    saveBooksMeta();
+    await clearAllParsedBooksFromDb();
+    activeBook = null;
+    noteReturnPos = null;
+    renderLibrary();
+    setStatus('Librería vaciada. Elige o recarga tu carpeta de libros para empezar de nuevo.', true);
+  });
+}
+
+function renderChaptersDrawer(){
+  const list = $('readerChaptersList');
+  if(!list || !activeBook) return;
+  const parsed = parsedCache.get(activeBook.id);
+  list.replaceChildren();
+  if(!parsed || !Array.isArray(parsed.chapters)) return;
+  parsed.chapters.forEach((ch, idx)=>{
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chapter-item-btn' + (idx === activeChapterIdx ? ' active' : '');
+    btn.textContent = `${idx + 1}. ${ch.title || ('Sección ' + (idx + 1))}`;
+    btn.addEventListener('click', ()=>{
+      activeChapterIdx = idx;
+      noteReturnPos = null;
+      syncNoteReturnBtn();
+      $('readerChaptersDrawer').classList.add('hidden');
+      renderChapter(parsed, 0);
+    });
+    list.appendChild(btn);
+  });
+}
+
+function syncNoteReturnBtn(){
+  const btn = $('noteReturnBtn');
+  if(!btn) return;
+  btn.classList.toggle('hidden', !noteReturnPos);
+}
+
+const openChaptersBtn = $('openChaptersBtn');
+if(openChaptersBtn){
+  openChaptersBtn.addEventListener('click', e=>{
+    e.stopPropagation();
+    const dr = $('readerChaptersDrawer');
+    if(!dr) return;
+    const willShow = dr.classList.contains('hidden');
+    if(willShow) renderChaptersDrawer();
+    dr.classList.toggle('hidden', !willShow);
+  });
+}
+
+const closeChaptersDrawerBtn = $('closeChaptersDrawerBtn');
+if(closeChaptersDrawerBtn){
+  closeChaptersDrawerBtn.addEventListener('click', e=>{
+    e.stopPropagation();
+    $('readerChaptersDrawer').classList.add('hidden');
+  });
+}
+
+const noteReturnBtn = $('noteReturnBtn');
+if(noteReturnBtn){
+  noteReturnBtn.addEventListener('click', e=>{
+    e.stopPropagation();
+    if(!noteReturnPos || !activeBook) return;
+    const parsed = parsedCache.get(activeBook.id);
+    if(!parsed) return;
+    const dest = noteReturnPos;
+    noteReturnPos = null;
+    syncNoteReturnBtn();
+    activeChapterIdx = dest.chapterIdx;
+    renderChapter(parsed, dest.pageIdx);
+  });
+}
+
+$('readerArticle').addEventListener('click', e=>{
+  const a = e.target && e.target.closest ? e.target.closest('a') : null;
+  if(!a || !activeBook) return;
+  const href = a.getAttribute('href') || '';
+  if(!href || href.startsWith('http://') || href.startsWith('https://') || href.startsWith('mailto:')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const parsed = parsedCache.get(activeBook.id);
+  if(!parsed) return;
+
+  const hashIdx = href.indexOf('#');
+  const anchorId = hashIdx >= 0 ? href.slice(hashIdx + 1) : '';
+  if(anchorId){
+    noteReturnPos = { chapterIdx: activeChapterIdx, pageIdx: activePageIdx };
+    syncNoteReturnBtn();
+    const el = $('readerArticle').querySelector(`[id="${CSS.escape(anchorId)}"], [name="${CSS.escape(anchorId)}"]`);
+    if(el){
+      const rect = el.getBoundingClientRect();
+      const vpRect = $('readerViewport').getBoundingClientRect();
+      const { stride } = getPageMetrics();
+      const relX = (rect.left - vpRect.left) + (activePageIdx * stride);
+      const targetPage = Math.max(0, Math.min(totalPagesInChapter - 1, Math.floor(relX / stride)));
+      activePageIdx = targetPage;
+      applyPageTransform(true);
+    }
+  }
+});
+
 $('closeReaderBtn').addEventListener('click', async ()=>{
   $('readerView').classList.add('hidden');
   activeBook = null;
@@ -2490,7 +2748,15 @@ $('columnWidthBtn').addEventListener('click', ()=>{
 
 if('serviceWorker' in navigator && window.isSecureContext !== false){
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+      try { reg.update(); } catch(_) {}
+    }).catch(() => {});
+  });
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if(refreshing) return;
+    refreshing = true;
+    window.location.reload();
   });
 }
 })();
