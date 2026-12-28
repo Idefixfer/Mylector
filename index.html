@@ -36,11 +36,11 @@
 }
 
 body.reader-sepia{
-  --reader-bg:#030201;
-  --reader-fg:#e4be89;
-  --reader-muted:#9e835c;
-  --reader-bar-bg:#0d0a06;
-  --reader-border:#2c2216;
+  --reader-bg:#000000;
+  --reader-fg:#e6d3b5;
+  --reader-muted:#a89171;
+  --reader-bar-bg:#000000;
+  --reader-border:#241c14;
 }
 
 body.reader-sans{
@@ -713,6 +713,25 @@ body.reader-literata{
   accent-color:var(--accent);
   cursor:pointer;
   flex-shrink:0;
+}
+
+body.reader-sepia .reader-settings-drawer{
+  background:#000000;
+  border-bottom-color:var(--reader-border);
+}
+body.reader-sepia .setting-box{
+  background:#0a0a0a;
+  border-color:#2b2219;
+}
+body.reader-sepia .r-btn{
+  background:#12100d;
+  border-color:#30261b;
+  color:var(--reader-fg);
+}
+body.reader-sepia .r-btn.close-btn{
+  background:#d8b077;
+  border-color:#d8b077;
+  color:#000000;
 }
 </style>
 </head>
@@ -1942,6 +1961,7 @@ async function openReader(bookId){
   syncDnfButton();
   $('readerView').classList.remove('bars-hidden');
   $('readerView').classList.remove('hidden');
+  enterReaderFullscreen();
   renderChapter(parsed, savedPageIdx);
 }
 
@@ -2296,9 +2316,30 @@ $('toggleSettingsBtn').addEventListener('click', ()=>{
   $('toggleSettingsBtn').setAttribute('aria-expanded', String(!isHidden));
 });
 
+async function enterReaderFullscreen(){
+  try{
+    if(document.fullscreenElement) return;
+    const target = $('readerView') || document.documentElement;
+    if(target && typeof target.requestFullscreen === 'function'){
+      await target.requestFullscreen({ navigationUI: 'hide' });
+    } else if(document.documentElement && typeof document.documentElement.requestFullscreen === 'function'){
+      await document.documentElement.requestFullscreen();
+    }
+  }catch(_){}
+}
+
+async function exitReaderFullscreen(){
+  try{
+    if(document.fullscreenElement && typeof document.exitFullscreen === 'function'){
+      await document.exitFullscreen();
+    }
+  }catch(_){}
+}
+
 $('closeReaderBtn').addEventListener('click', async ()=>{
   $('readerView').classList.add('hidden');
   activeBook = null;
+  await exitReaderFullscreen();
   renderLibrary();
   if(prefs.cloudSyncEnabled && currentDirHandle){
     await writeStateToDirHandle(currentDirHandle);
@@ -2331,6 +2372,9 @@ function toggleReaderBars(){
   if(hiding){
     $('readerSettingsDrawer').classList.add('hidden');
     $('toggleSettingsBtn').setAttribute('aria-expanded', 'false');
+    if(activeBook && !rv.classList.contains('hidden')){
+      enterReaderFullscreen();
+    }
   }
   setTimeout(()=> layoutPages(activePageIdx), 230);
 }
