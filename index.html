@@ -37,10 +37,10 @@
 
 body.reader-sepia{
   --reader-bg:#000000;
-  --reader-fg:#e6d3b5;
-  --reader-muted:#a89171;
+  --reader-fg:#d4b382;
+  --reader-muted:#8c724c;
   --reader-bar-bg:#000000;
-  --reader-border:#241c14;
+  --reader-border:#1f170f;
 }
 
 body.reader-sans{
@@ -66,39 +66,6 @@ button{cursor:pointer;touch-action:manipulation}
   padding:calc(14px + env(safe-area-inset-top)) clamp(12px, 3vw, 26px) calc(38px + env(safe-area-inset-bottom));
 }
 
-.topbar{
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px 14px;
-  padding:12px 16px;
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:18px;
-  box-shadow:0 6px 20px rgba(54, 34, 16, 0.05);
-}
-
-.eyebrow{
-  font-size:.7rem;
-  text-transform:uppercase;
-  letter-spacing:.12em;
-  font-weight:800;
-  color:var(--accent);
-}
-.brand-title{
-  margin:1px 0 0;
-  font-size:clamp(1.35rem, 3.2vw, 1.85rem);
-  letter-spacing:-0.025em;
-  font-weight:850;
-}
-.brand-sub{
-  margin:2px 0 0;
-  color:var(--muted);
-  font-size:.84rem;
-}
-
-/* Cabecera compacta con rueda de configuración a la altura del título */
 .topbar{
   display:flex;
   align-items:flex-start;
@@ -155,7 +122,6 @@ button{cursor:pointer;touch-action:manipulation}
 .gear-btn.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .gear-btn:active{transform:scale(.95)}
 
-/* Buscador compacto debajo de la cabecera */
 .search-bar{
   margin-top:10px;
   display:flex;
@@ -189,8 +155,6 @@ button{cursor:pointer;touch-action:manipulation}
   border-radius:8px;
 }
 .search-clear:hover{background:var(--surface-2);color:var(--text)}
-
-.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 
 .btn{
   background:var(--surface-2);
@@ -257,15 +221,13 @@ button{cursor:pointer;touch-action:manipulation}
 .field-group{display:flex;flex-direction:column;gap:4px}
 .field-group label{font-size:.78rem;font-weight:750;color:var(--text)}
 
-.select, .path-pill{
+.path-pill{
   background:var(--bg);
   border:1px solid var(--border);
   border-radius:11px;
   min-height:38px;
   padding:6px 11px;
   font-size:.86rem;
-}
-.path-pill{
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -533,8 +495,8 @@ button{cursor:pointer;touch-action:manipulation}
   gap:6px;
 }
 .r-btn:hover{background:#20242e;border-color:#41485c}
-.r-btn.active{border-color:#d6b37c;color:#f3d7a7;background:#231e15}
-.r-btn.close-btn{background:#d6b37c;border-color:#d6b37c;color:#141009;font-weight:750}
+.r-btn.active{border-color:#c8a26b;color:#e6c797;background:#1c160e}
+.r-btn.close-btn{background:#c8a26b;border-color:#c8a26b;color:#000000;font-weight:750}
 
 .reader-settings-drawer{
   background:#101217;
@@ -629,14 +591,13 @@ button{cursor:pointer;touch-action:manipulation}
 }
 .reader-scrubber{
   width:100%;
-  accent-color:#d6b37c;
+  accent-color:#c8a26b;
   height:22px;
   margin:0;
   cursor:pointer;
   touch-action:none;
 }
 .reader-pct{font-size:.82rem;color:var(--reader-muted);font-weight:650}
-.reader-page-hint{font-size:.76rem;color:var(--reader-muted);opacity:.75}
 
 .version-tag{
   font-size:.7rem;
@@ -676,15 +637,6 @@ button{cursor:pointer;touch-action:manipulation}
   flex:1 1 160px;
   justify-content:center;
 }
-.cloud-fields{
-  display:grid;
-  grid-template-columns:1fr;
-  gap:10px;
-  margin-top:10px;
-}
-@media (min-width:760px){
-  .cloud-fields{grid-template-columns:1fr 1fr}
-}
 
 body.reader-literata{
   --reader-font-family: "Literata", Georgia, "Times New Roman", serif;
@@ -720,17 +672,17 @@ body.reader-sepia .reader-settings-drawer{
   border-bottom-color:var(--reader-border);
 }
 body.reader-sepia .setting-box{
-  background:#0a0a0a;
-  border-color:#2b2219;
+  background:#050505;
+  border-color:#241c13;
 }
 body.reader-sepia .r-btn{
-  background:#12100d;
-  border-color:#30261b;
+  background:#080808;
+  border-color:#2a2016;
   color:var(--reader-fg);
 }
 body.reader-sepia .r-btn.close-btn{
-  background:#d8b077;
-  border-color:#d8b077;
+  background:#c8a26b;
+  border-color:#c8a26b;
   color:#000000;
 }
 </style>
@@ -1415,8 +1367,8 @@ async function parseEpubFile(file){
   const opfDir = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/')) : '';
   const opfDoc = parser.parseFromString(decoder.decode(entries.get(opfPath)), 'application/xml');
 
-  const titleEl = opfDoc.querySelector('metadata title, dc\\:title');
-  const creatorEl = opfDoc.querySelector('metadata creator, dc\\:creator');
+  const titleEl = opfDoc.querySelector('metadata title, dc\:title');
+  const creatorEl = opfDoc.querySelector('metadata creator, dc\:creator');
   const title = (titleEl && titleEl.textContent.trim()) || file.name.replace(/\.epub$/i, '');
   const author = (creatorEl && creatorEl.textContent.trim()) || 'Autor desconocido';
 
@@ -1751,7 +1703,6 @@ function computeAllChapterPageCounts(parsed){
     counts.push(Math.max(1, Math.round((scrollW + gap) / stride)));
   }
 
-  // Restaurar capítulo actual
   const curCh = parsed.chapters[activeChapterIdx] || { html: '' };
   article.innerHTML = curCh.html || prevHtml || '';
   return counts.length ? counts : [1];
@@ -1961,7 +1912,6 @@ async function openReader(bookId){
   syncDnfButton();
   $('readerView').classList.remove('bars-hidden');
   $('readerView').classList.remove('hidden');
-  enterReaderFullscreen();
   renderChapter(parsed, savedPageIdx);
 }
 
@@ -2149,7 +2099,6 @@ async function exportBackupJson(){
   const payload = buildBackupPayload();
   const content = JSON.stringify(payload, null, 2);
 
-  // 1. Si hay carpeta seleccionada, intentar guardar mylector-estado.json DIRECTAMENTE allí
   if(!currentDirHandle){
     currentDirHandle = await loadSavedDirHandle();
   }
@@ -2161,7 +2110,6 @@ async function exportBackupJson(){
     }
   }
 
-  // 2. Fallback si el navegador bloquea la escritura directa en la carpeta elegida
   const filename = prefs.cloudSyncEnabled
     ? STATE_FILENAME
     : 'mylector-respaldo-v' + APP_VERSION + '-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -2283,14 +2231,6 @@ if(importBackupInput){
   });
 }
 
-const pickFilesBtn = $('pickFilesBtn');
-if(pickFilesBtn){
-  pickFilesBtn.addEventListener('click', ()=>{
-    const inp = $('epubFileInput');
-    if(inp){ inp.value = ''; inp.click(); }
-  });
-}
-
 $('epubFileInput').addEventListener('change', async e=>{
   const files = Array.from(e.target.files || []);
   if(!files.length) return;
@@ -2316,30 +2256,9 @@ $('toggleSettingsBtn').addEventListener('click', ()=>{
   $('toggleSettingsBtn').setAttribute('aria-expanded', String(!isHidden));
 });
 
-async function enterReaderFullscreen(){
-  try{
-    if(document.fullscreenElement) return;
-    const target = $('readerView') || document.documentElement;
-    if(target && typeof target.requestFullscreen === 'function'){
-      await target.requestFullscreen({ navigationUI: 'hide' });
-    } else if(document.documentElement && typeof document.documentElement.requestFullscreen === 'function'){
-      await document.documentElement.requestFullscreen();
-    }
-  }catch(_){}
-}
-
-async function exitReaderFullscreen(){
-  try{
-    if(document.fullscreenElement && typeof document.exitFullscreen === 'function'){
-      await document.exitFullscreen();
-    }
-  }catch(_){}
-}
-
 $('closeReaderBtn').addEventListener('click', async ()=>{
   $('readerView').classList.add('hidden');
   activeBook = null;
-  await exitReaderFullscreen();
   renderLibrary();
   if(prefs.cloudSyncEnabled && currentDirHandle){
     await writeStateToDirHandle(currentDirHandle);
@@ -2372,9 +2291,6 @@ function toggleReaderBars(){
   if(hiding){
     $('readerSettingsDrawer').classList.add('hidden');
     $('toggleSettingsBtn').setAttribute('aria-expanded', 'false');
-    if(activeBook && !rv.classList.contains('hidden')){
-      enterReaderFullscreen();
-    }
   }
   setTimeout(()=> layoutPages(activePageIdx), 230);
 }
