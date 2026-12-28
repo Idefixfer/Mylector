@@ -923,7 +923,7 @@ body.reader-sepia .reader-chapters-drawer{
     </div>
   </section>
 
-  <footer class="version-tag">MyLector · v1.1.6</footer>
+  <footer class="version-tag">MyLector · v1.1.7</footer>
 </div>
 
 <div id="readerView" class="reader-view hidden" role="dialog" aria-modal="true" aria-label="Lector EPUB">
@@ -1021,7 +1021,7 @@ body.reader-sepia .reader-chapters-drawer{
 (function(){
 'use strict';
 
-const APP_VERSION = '1.1.6';
+const APP_VERSION = '1.1.7';
 const STORAGE_BOOKS = 'mylector_v3_books_v1';
 const STORAGE_PREFS = 'mylector_v3_prefs_v1';
 const IDB_NAME = 'MyLectorHandlesDB';
@@ -1100,7 +1100,14 @@ function loadBooksMeta(){
 
 function saveBooksMeta(){
   try{ localStorage.setItem(STORAGE_BOOKS, JSON.stringify(booksMeta)); }catch(_){}
+  try{ saveParsedBookToDb('__meta_books__', booksMeta); }catch(_){}
 }
+
+const origSavePrefs = savePrefs;
+savePrefs = function(){
+  origSavePrefs();
+  try{ saveParsedBookToDb('__meta_prefs__', prefs); }catch(_){}
+};
 
 function setStatus(msg, isOk=false){
   const el = $('statusLine');
@@ -2750,10 +2757,23 @@ if(brightnessSliderEl){
 }
 
 (async function init(){
+  if(!Array.isArray(booksMeta) || booksMeta.length === 0){
+    const idbBooks = await loadParsedBookFromDb('__meta_books__');
+    if(Array.isArray(idbBooks) && idbBooks.length > 0){
+      booksMeta = idbBooks;
+      try{ localStorage.setItem(STORAGE_BOOKS, JSON.stringify(booksMeta)); }catch(_){}
+    }
+  }
+  const idbPrefs = await loadParsedBookFromDb('__meta_prefs__');
+  if(idbPrefs && typeof idbPrefs === 'object'){
+    prefs = Object.assign({}, DEFAULT_PREFS, idbPrefs, prefs);
+  }
+
   prefs.folderPanelOpen = false;
   prefs.activeTab = 'reading';
   applyPrefs();
   renderLibrary();
+
   const savedHandle = await loadSavedDirHandle();
   if(savedHandle && savedHandle.name){
     currentDirHandle = savedHandle;
@@ -2762,15 +2782,26 @@ if(brightnessSliderEl){
       savePrefs();
       applyPrefs();
     }
+    try{
+      if(typeof savedHandle.queryPermission === 'function'){
+        const perm = await savedHandle.queryPermission({ mode: 'read' });
+        if(perm === 'granted'){
+          const remoteState = await readStateFromDirHandle(savedHandle);
+          if(remoteState){
+            mergeExternalState(remoteState, true);
+            applyPrefs();
+            renderLibrary();
+          }
+        }
+      }
+    }catch(_){}
     setStatus(`Carpeta recordada: «${savedHandle.name}». Pulsa «↻ Recargar» para escanearla.`, true);
   }
 })();
 
 if('serviceWorker' in navigator && window.isSecureContext !== false){
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
-      try { reg.update(); } catch(_) {}
-    }).catch(() => {});
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }
 })();
