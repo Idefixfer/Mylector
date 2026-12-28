@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mylector-v1.1.4';
+const CACHE_NAME = 'mylector-v1.1.6';
 const ASSETS = [
   './',
   './index.html',

@@ -923,7 +923,7 @@ body.reader-sepia .reader-chapters-drawer{
     </div>
   </section>
 
-  <footer class="version-tag">MyLector · v1.1.5</footer>
+  <footer class="version-tag">MyLector · v1.1.6</footer>
 </div>
 
 <div id="readerView" class="reader-view hidden" role="dialog" aria-modal="true" aria-label="Lector EPUB">
@@ -1021,7 +1021,7 @@ body.reader-sepia .reader-chapters-drawer{
 (function(){
 'use strict';
 
-const APP_VERSION = '1.1.5';
+const APP_VERSION = '1.1.6';
 const STORAGE_BOOKS = 'mylector_v3_books_v1';
 const STORAGE_PREFS = 'mylector_v3_prefs_v1';
 const IDB_NAME = 'MyLectorHandlesDB';
@@ -1183,7 +1183,7 @@ async function readStateFromDirHandle(dirHandle){
 }
 
 async function writeStateToDirHandle(dirHandle, allowPrompt = false){
-  if(!prefs.cloudSyncEnabled || !dirHandle || typeof dirHandle.getFileHandle !== 'function') return false;
+  if(!dirHandle || typeof dirHandle.getFileHandle !== 'function') return false;
   try{
     if(typeof dirHandle.queryPermission === 'function'){
       let perm = await dirHandle.queryPermission({ mode: 'readwrite' });
@@ -2173,17 +2173,13 @@ $('pickFolderBtn').addEventListener('click', async ()=>{
       applyPrefs();
 
       setStatus(`Explorando carpeta «${prefs.folderName}»…`);
-      if(prefs.cloudSyncEnabled){
-        const remoteState = await readStateFromDirHandle(handle);
-        if(remoteState){
-          mergeExternalState(remoteState, true);
-        }
+      const remoteState = await readStateFromDirHandle(handle);
+      if(remoteState){
+        mergeExternalState(remoteState, true);
       }
       const files = await collectEpubsFromDirHandle(handle);
       await ingestEpubFiles(files, prefs.folderName, true);
-      if(prefs.cloudSyncEnabled){
-        await writeStateToDirHandle(handle);
-      }
+      await writeStateToDirHandle(handle);
       return;
     }catch(err){
       if(err && err.name === 'AbortError'){
@@ -2232,17 +2228,13 @@ $('rescanFolderBtn').addEventListener('click', async ()=>{
       prefs.folderName = currentDirHandle.name || prefs.folderName || 'Carpeta local';
       savePrefs();
       applyPrefs();
-      if(prefs.cloudSyncEnabled){
-        const remoteState = await readStateFromDirHandle(currentDirHandle);
-        if(remoteState){
-          mergeExternalState(remoteState, true);
-        }
+      const remoteState = await readStateFromDirHandle(currentDirHandle);
+      if(remoteState){
+        mergeExternalState(remoteState, true);
       }
       const files = await collectEpubsFromDirHandle(currentDirHandle);
       await ingestEpubFiles(files, prefs.folderName, true);
-      if(prefs.cloudSyncEnabled){
-        await writeStateToDirHandle(currentDirHandle);
-      }
+      await writeStateToDirHandle(currentDirHandle);
       return;
     }catch(_){}
   }
@@ -2566,7 +2558,7 @@ $('closeReaderBtn').addEventListener('click', async ()=>{
   $('readerView').classList.add('hidden');
   activeBook = null;
   renderLibrary();
-  if(prefs.cloudSyncEnabled && currentDirHandle){
+  if(currentDirHandle){
     await writeStateToDirHandle(currentDirHandle);
   }
 });
@@ -2779,12 +2771,6 @@ if('serviceWorker' in navigator && window.isSecureContext !== false){
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
       try { reg.update(); } catch(_) {}
     }).catch(() => {});
-  });
-  let refreshing = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if(refreshing) return;
-    refreshing = true;
-    window.location.reload();
   });
 }
 })();
