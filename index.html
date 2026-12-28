@@ -37,10 +37,10 @@
 
 body.reader-sepia{
   --reader-bg:#000000;
-  --reader-fg:#c4a06c;
-  --reader-muted:#7c6340;
+  --reader-fg:#d4b382;
+  --reader-muted:#8c724c;
   --reader-bar-bg:#000000;
-  --reader-border:#1a130c;
+  --reader-border:#1f170f;
 }
 
 body.reader-sans{
@@ -985,11 +985,6 @@ function saveBooksMeta(){
   try{ localStorage.setItem(STORAGE_BOOKS, JSON.stringify(booksMeta)); }catch(_){}
 }
 
-function setThemeColor(hex){
-  const m = document.querySelector('meta[name="theme-color"]');
-  if(m) m.setAttribute('content', hex);
-}
-
 function setStatus(msg, isOk=false){
   const el = $('statusLine');
   if(el){
@@ -1372,18 +1367,43 @@ async function parseEpubFile(file){
   const opfDir = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/')) : '';
   const opfDoc = parser.parseFromString(decoder.decode(entries.get(opfPath)), 'application/xml');
 
-  const titleEl = opfDoc.querySelector('metadata title, dc\:title');
-  const creatorEl = opfDoc.querySelector('metadata creator, dc\:creator');
-  const title = (titleEl && titleEl.textContent.trim()) || file.name.replace(/\.epub$/i, '');
-  const author = (creatorEl && creatorEl.textContent.trim()) || 'Autor desconocido';
+  function getOpfMetaText(doc, localName){
+    if(!doc) return '';
+    try{
+      const byNs = doc.getElementsByTagNameNS('*', localName);
+      if(byNs && byNs.length && byNs[0].textContent && byNs[0].textContent.trim()){
+        return byNs[0].textContent.trim();
+      }
+    }catch(_){}
+    try{
+      const all = doc.getElementsByTagName('*');
+      for(let i = 0; i < all.length; i++){
+        const el = all[i];
+        const ln = (el.localName || el.nodeName || '').toLowerCase().split(':').pop();
+        if(ln === localName && el.textContent && el.textContent.trim()){
+          return el.textContent.trim();
+        }
+      }
+    }catch(_){}
+    return '';
+  }
+
+  const title = getOpfMetaText(opfDoc, 'title') || file.name.replace(/\.epub$/i, '');
+  const author = getOpfMetaText(opfDoc, 'creator') || 'Autor desconocido';
 
   const manifestMap = new Map();
   let coverHref = '';
   let coverIdFromMeta = '';
 
-  opfDoc.querySelectorAll('metadata meta[name="cover"]').forEach(m=>{
-    coverIdFromMeta = m.getAttribute('content') || '';
-  });
+  try{
+    const metas = opfDoc.getElementsByTagNameNS('*', 'meta');
+    for(let i = 0; i < metas.length; i++){
+      if((metas[i].getAttribute('name') || '').toLowerCase() === 'cover'){
+        coverIdFromMeta = metas[i].getAttribute('content') || '';
+        break;
+      }
+    }
+  }catch(_){}
 
   opfDoc.querySelectorAll('manifest item').forEach(item=>{
     const id = item.getAttribute('id') || '';
@@ -1455,6 +1475,7 @@ async function ingestEpubFiles(fileList, folderLabel=''){
 
   let addedNew = 0;
   let alreadyPresent = 0;
+  const failedFiles = [];
 
   for(const file of epubFiles){
     try{
@@ -1493,7 +1514,8 @@ async function ingestEpubFiles(fileList, folderLabel=''){
       parsedCache.set(existing.id, parsed);
       await saveParsedBookToDb(existing.id, parsed);
     }catch(err){
-      setStatus(`Error en «${file.name}»: ${err.message || 'archivo no válido'}`);
+      failedFiles.push(`${file.name} (${err.message || 'no válido'})`);
+      console.warn('Error escaneando libro:', file.name, err);
     }
   }
 
@@ -1501,12 +1523,17 @@ async function ingestEpubFiles(fileList, folderLabel=''){
   renderLibrary();
 
   const where = folderLabel ? ` en «${folderLabel}»` : '';
+  const errNote = failedFiles.length
+    ? ` · ${failedFiles.length} con error: ${failedFiles[0]}${failedFiles.length > 1 ? '…' : ''}`
+    : '';
   if(addedNew > 0 && alreadyPresent > 0){
-    setStatus(`${addedNew} ${addedNew === 1 ? 'libro nuevo añadido' : 'libros nuevos añadidos'}${where} (${alreadyPresent} ya ${alreadyPresent === 1 ? 'estaba' : 'estaban'} en la estantería).`, true);
+    setStatus(`${addedNew} ${addedNew === 1 ? 'libro nuevo añadido' : 'libros nuevos añadidos'}${where} (${alreadyPresent} ya ${alreadyPresent === 1 ? 'estaba' : 'estaban'} en la estantería)${errNote}.`, failedFiles.length === 0);
   } else if(addedNew > 0){
-    setStatus(`${addedNew} ${addedNew === 1 ? 'libro nuevo añadido' : 'libros nuevos añadidos'}${where}.`, true);
+    setStatus(`${addedNew} ${addedNew === 1 ? 'libro nuevo añadido' : 'libros nuevos añadidos'}${where}${errNote}.`, failedFiles.length === 0);
   } else if(alreadyPresent > 0){
-    setStatus(`Sin libros nuevos${where}: los ${alreadyPresent} ${alreadyPresent === 1 ? 'libro' : 'libros'} ya ${alreadyPresent === 1 ? 'estaba' : 'estaban'} en la estantería.`, true);
+    setStatus(`Sin libros nuevos${where}: los ${alreadyPresent} ${alreadyPresent === 1 ? 'libro' : 'libros'} ya ${alreadyPresent === 1 ? 'estaba' : 'estaban'} en la estantería${errNote}.`, failedFiles.length === 0);
+  } else if(failedFiles.length > 0){
+    setStatus(`No se pudieron leer ${failedFiles.length} archivo(s)${where}: ${failedFiles[0]}.`, false);
   }
 }
 
@@ -1917,7 +1944,6 @@ async function openReader(bookId){
   syncDnfButton();
   $('readerView').classList.remove('bars-hidden');
   $('readerView').classList.remove('hidden');
-  setThemeColor('#000000');
   renderChapter(parsed, savedPageIdx);
 }
 
@@ -2265,7 +2291,6 @@ $('toggleSettingsBtn').addEventListener('click', ()=>{
 $('closeReaderBtn').addEventListener('click', async ()=>{
   $('readerView').classList.add('hidden');
   activeBook = null;
-  setThemeColor('#f5efe6');
   renderLibrary();
   if(prefs.cloudSyncEnabled && currentDirHandle){
     await writeStateToDirHandle(currentDirHandle);
