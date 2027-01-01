@@ -958,6 +958,25 @@ body.reader-sepia .reader-chapters-drawer{
   line-height:1.4;
   margin:0;
 }
+
+.stats-reset-btn{
+  background:rgba(184, 93, 40, 0.14);
+  border:1px solid rgba(200, 162, 107, 0.45);
+  color:#e6c797;
+  border-radius:11px;
+  min-height:36px;
+  padding:6px 12px;
+  font-size:.8rem;
+  font-weight:750;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.stats-reset-btn:hover{
+  background:rgba(184, 93, 40, 0.28);
+  border-color:#c8a26b;
+}
+
 .stats-modal.dark .stats-note{
   color:#9fa6b6;
 }
@@ -2650,8 +2669,9 @@ function flushActiveSessionTick(nowMs = Date.now()){
   sessionState.lastTickMs = nowMs;
 
   const curPage = getCurrentBookPageNumber();
-  if(curPage > sessionState.lastBookPage){
-    sessionState.pagesAdvanced += (curPage - sessionState.lastBookPage);
+  const minAllowedPage = Math.max(Number(sessionState.lastBookPage || 1), Number(sessionState.baselinePage || 1));
+  if(curPage > minAllowedPage){
+    sessionState.pagesAdvanced += (curPage - minAllowedPage);
   }
   sessionState.lastBookPage = curPage;
 }
@@ -2705,6 +2725,16 @@ function commitReadingSession(reason = 'close'){
     }
     if(!dayEntry.hours || typeof dayEntry.hours !== 'object') dayEntry.hours = {};
     dayEntry.hours[hourKey] = Number(dayEntry.hours[hourKey] || 0) + sec;
+    if(book && book.id){
+      if(!dayEntry.bookBreakdown || typeof dayEntry.bookBreakdown !== 'object') dayEntry.bookBreakdown = {};
+      const br = dayEntry.bookBreakdown[book.id] || { seconds: 0, pages: 0, sessions: 0, hours: {} };
+      br.seconds = Number(br.seconds || 0) + sec;
+      br.pages = Number(br.pages || 0) + pages;
+      br.sessions = Number(br.sessions || 0) + 1;
+      if(!br.hours || typeof br.hours !== 'object') br.hours = {};
+      br.hours[hourKey] = Number(br.hours[hourKey] || 0) + sec;
+      dayEntry.bookBreakdown[book.id] = br;
+    }
     saveDailyStats();
   }
 
@@ -2755,6 +2785,54 @@ function computeStreaks(statsMap){
   }
 
   return { currentStreak: current, bestStreak: best, activeDaysCount: activeDays.length };
+}
+
+function resetAllReadingStats(){
+  const nowIso = new Date().toISOString();
+  const nowMs = Date.now();
+  const curBookPage = activeBook ? getCurrentBookPageNumber() : 1;
+
+  dailyStats = {};
+  try{ localStorage.removeItem(STORAGE_STATS); }catch(_){}
+  try{ deleteParsedBookFromDb('__meta_stats__'); }catch(_){}
+
+  for(const b of booksMeta){
+    if(!b || typeof b !== 'object') continue;
+    b.pagesRead = 0;
+    b.secondsRead = 0;
+    b.sessionsCount = 0;
+    b.statsBaselinePage = null;
+    b.statsResetAt = nowIso;
+    if(Number(b.progress || 0) > 0 || b.startedReading){
+      b.startedAt = nowIso;
+    } else {
+      b.startedAt = '';
+    }
+    if(Number(b.progress || 0) < 100){
+      b.completedAt = '';
+    }
+    if(!b.dnf){
+      b.dnfAt = '';
+      b.abandonedPct = null;
+    }
+    b.updatedAt = nowIso;
+  }
+
+  if(sessionState){
+    sessionState.startedMs = nowMs;
+    sessionState.lastTickMs = nowMs;
+    sessionState.activeSeconds = 0;
+    sessionState.lastBookPage = curBookPage;
+    sessionState.pagesAdvanced = 0;
+    sessionState.startHour = new Date(nowMs).getHours();
+  }
+
+  saveBooksMeta();
+  renderLibrary();
+  renderGlobalStatsModal();
+  if(activeBook && !$('bookStatsModal').classList.contains('hidden')){
+    renderBookStatsModal();
+  }
 }
 
 function renderGlobalStatsModal(){
@@ -2836,6 +2914,13 @@ function renderGlobalStatsModal(){
   }).join('');
 
   body.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <span class="stats-note">Empieza de cero las métricas de tiempo, páginas, rachas y actividad diaria.</span>
+      <button id="resetGlobalStatsBtn" class="btn danger" type="button" style="min-height:36px;padding:6px 12px;font-size:.8rem;" title="Reiniciar todas las estadísticas globales a cero">
+        <span>↺ Reiniciar todo</span>
+      </button>
+    </div>
+
     <div class="kpi-grid">
       <div class="kpi-card">
         <span class="kpi-val">${formatDurationHuman(totalSeconds)}</span>
@@ -2884,9 +2969,95 @@ function renderGlobalStatsModal(){
     </div>
 
     <p class="stats-note">
-      Los datos se consolidan al cerrar el libro o salir de la app y se incluyen en tu copia <strong>.json</strong> y en <code>mylector-estado.json</code>.
+      Los datos se consolidan al cerrar el libro o salir de la app y se incluyen en tu copia <strong>.json</strong> y en <code>mylector-estado.json</code>. Al reiniciar las estadísticas de un libro desde su ficha, se descuenta de los totales diarios lo registrado para ese libro (cuando exista desglose por libro).
     </p>
   `;
+
+  const resetAllBtn = $('resetGlobalStatsBtn');
+  if(resetAllBtn){
+    resetAllBtn.addEventListener('click', e=>{
+      e.stopPropagation();
+      if(!confirm('¿Reiniciar todas las estadísticas de lectura a cero? Se borrarán tiempos, páginas avanzadas, rachas y actividad diaria, manteniendo tus libros y su progreso actual.')) return;
+      resetAllReadingStats();
+    });
+  }
+}
+
+function subtractBookFromDailyStats(bookId){
+  if(!bookId || !dailyStats || typeof dailyStats !== 'object') return;
+  Object.keys(dailyStats).forEach(dayKey => {
+    const d = dailyStats[dayKey];
+    if(!d || typeof d !== 'object') return;
+    if(d.bookBreakdown && d.bookBreakdown[bookId]){
+      const br = d.bookBreakdown[bookId];
+      const bSec = Math.max(0, Number(br.seconds || 0));
+      const bPages = Math.max(0, Number(br.pages || 0));
+      const bSess = Math.max(0, Number(br.sessions || 0));
+
+      d.secondsRead = Math.max(0, Number(d.secondsRead || 0) - bSec);
+      d.pagesRead = Math.max(0, Number(d.pagesRead || 0) - bPages);
+      d.sessions = Math.max(0, Number(d.sessions || 0) - bSess);
+
+      if(br.hours && typeof br.hours === 'object' && d.hours && typeof d.hours === 'object'){
+        Object.entries(br.hours).forEach(([h, hSec]) => {
+          const nextH = Math.max(0, Number(d.hours[h] || 0) - Number(hSec || 0));
+          if(nextH > 0) d.hours[h] = nextH;
+          else delete d.hours[h];
+        });
+      }
+
+      delete d.bookBreakdown[bookId];
+      if(Array.isArray(d.bookIds)){
+        d.bookIds = d.bookIds.filter(id => id !== bookId);
+      }
+
+      if(Number(d.secondsRead || 0) === 0 && Number(d.pagesRead || 0) === 0 && Number(d.sessions || 0) === 0){
+        delete dailyStats[dayKey];
+      }
+    }
+  });
+  saveDailyStats();
+}
+
+function resetBookStatsFromCurrentPoint(book){
+  if(!book) return;
+  const nowIso = new Date().toISOString();
+  const nowMs = Date.now();
+  const curBookPage = getCurrentBookPageNumber();
+  const curPct = Number(book.progress || 0);
+
+  // Resta de las estadísticas globales diarias lo registrado previamente para este libro (cuando exista desglose)
+  subtractBookFromDailyStats(book.id);
+
+  // Fija el punto de partida real: las páginas anteriores a curBookPage NO se cuentan como leídas ahora
+  book.startedAt = nowIso;
+  book.lastReadAt = nowIso;
+  book.secondsRead = 0;
+  book.pagesRead = 0;
+  book.sessionsCount = 0;
+  book.statsBaselinePage = curBookPage;
+  book.statsResetAt = nowIso;
+  if(curPct < 100){
+    book.completedAt = '';
+    book.startedReading = true;
+  }
+  book.updatedAt = nowIso;
+
+  // Reinicia la sesión activa anclándola exactamente en curBookPage y en este instante
+  sessionState = {
+    bookId: book.id,
+    startedMs: nowMs,
+    lastTickMs: nowMs,
+    activeSeconds: 0,
+    baselinePage: curBookPage,
+    lastBookPage: curBookPage,
+    pagesAdvanced: 0,
+    startHour: new Date(nowMs).getHours()
+  };
+
+  saveBooksMeta();
+  renderLibrary();
+  renderBookStatsModal();
 }
 
 function renderBookStatsModal(){
@@ -2901,8 +3072,18 @@ function renderBookStatsModal(){
   const curBookPage = getCurrentBookPageNumber();
   const remPages = Math.max(0, (bookTotalPages || 1) - curBookPage);
   const estRemSec = speedPph > 0 ? Math.round((remPages / speedPph) * 3600) : 0;
+  const baselineInfo = activeBook.statsBaselinePage
+    ? ` · Desde pág. ${activeBook.statsBaselinePage}`
+    : '';
 
   body.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <span class="stats-note">Ajusta el punto de partida si ya tenías el libro empezado${baselineInfo}.</span>
+      <button id="resetBookStatsBtn" class="stats-reset-btn" type="button" title="Empezar estadísticas de este libro desde la página actual y ahora">
+        <span>↺ Reiniciar desde aquí</span>
+      </button>
+    </div>
+
     <div class="kpi-grid">
       <div class="kpi-card">
         <span class="kpi-val">${Number(activeBook.progress || 0)}%</span>
@@ -2935,6 +3116,14 @@ function renderBookStatsModal(){
       Las páginas y tiempos de la sesión abierta se suman automáticamente al pulsar <strong>Cerrar</strong> o al salir de la aplicación.
     </p>
   `;
+
+  const resetBtn = $('resetBookStatsBtn');
+  if(resetBtn){
+    resetBtn.addEventListener('click', e=>{
+      e.stopPropagation();
+      resetBookStatsFromCurrentPoint(activeBook);
+    });
+  }
 }
 
 function buildBackupPayload(){
