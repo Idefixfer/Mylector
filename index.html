@@ -777,6 +777,191 @@ body.reader-sepia .reader-chapters-drawer{
   text-underline-offset:2px;
 }
 
+
+.stats-open-btn{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  min-height:44px;
+  padding:6px 14px;
+  font-weight:750;
+  font-size:.86rem;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  box-shadow:0 4px 14px rgba(54, 34, 16, 0.04);
+  transition:transform .1s ease, background .15s ease, border-color .15s ease;
+}
+.stats-open-btn:hover{background:var(--surface-2);border-color:#cbb89d}
+.stats-open-btn:active{transform:scale(.98)}
+
+.stats-modal-backdrop{
+  position:fixed;
+  inset:0;
+  background:rgba(15, 11, 8, 0.62);
+  backdrop-filter:blur(3px);
+  z-index:90;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:14px;
+}
+.stats-modal{
+  width:100%;
+  max-width:680px;
+  max-height:86vh;
+  background:var(--surface);
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:20px;
+  box-shadow:0 22px 60px rgba(0,0,0,0.35);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.stats-modal.dark{
+  background:#111318;
+  color:#eceae4;
+  border-color:#262b38;
+}
+.stats-modal-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:14px 18px;
+  border-bottom:1px solid var(--border);
+}
+.stats-modal.dark .stats-modal-head{
+  border-bottom-color:#262b38;
+}
+.stats-modal-title{
+  margin:0;
+  font-size:1.05rem;
+  font-weight:850;
+  line-height:1.25;
+}
+.stats-modal-body{
+  padding:16px 18px 20px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+.kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(135px, 1fr));
+  gap:10px;
+}
+.kpi-card{
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:11px 12px;
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.stats-modal.dark .kpi-card{
+  background:#171a22;
+  border-color:#282e3d;
+}
+.kpi-val{
+  font-size:1.15rem;
+  font-weight:850;
+  color:var(--accent);
+}
+.stats-modal.dark .kpi-val{
+  color:#e6c797;
+}
+.kpi-lbl{
+  font-size:.73rem;
+  font-weight:700;
+  color:var(--muted);
+}
+.stats-modal.dark .kpi-lbl{
+  color:#9fa6b6;
+}
+.stats-box{
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:12px 14px;
+}
+.stats-modal.dark .stats-box{
+  background:#171a22;
+  border-color:#282e3d;
+}
+.stats-box h3{
+  margin:0 0 8px;
+  font-size:.86rem;
+  font-weight:800;
+}
+.milestone-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:10px;
+  padding:6px 0;
+  border-bottom:1px dashed var(--border);
+  font-size:.84rem;
+}
+.stats-modal.dark .milestone-row{
+  border-bottom-color:#262b38;
+}
+.milestone-row:last-child{border-bottom:0;padding-bottom:0}
+.daily-bars{
+  display:flex;
+  align-items:flex-end;
+  gap:6px;
+  height:92px;
+  padding-top:10px;
+}
+.daily-col{
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+}
+.daily-bar-track{
+  width:100%;
+  flex:1;
+  display:flex;
+  align-items:flex-end;
+  background:rgba(184, 93, 40, 0.10);
+  border-radius:6px 6px 2px 2px;
+  overflow:hidden;
+}
+.daily-bar-fill{
+  width:100%;
+  background:var(--accent);
+  border-radius:6px 6px 2px 2px;
+  min-height:2px;
+  transition:height .25s ease;
+}
+.stats-modal.dark .daily-bar-fill{
+  background:#c8a26b;
+}
+.daily-lbl{
+  font-size:.64rem;
+  color:var(--muted);
+  white-space:nowrap;
+}
+.stats-modal.dark .daily-lbl{
+  color:#9fa6b6;
+}
+.stats-note{
+  font-size:.75rem;
+  color:var(--muted);
+  line-height:1.4;
+  margin:0;
+}
+.stats-modal.dark .stats-note{
+  color:#9fa6b6;
+}
+
 </style>
 </head>
 <body>
@@ -786,9 +971,14 @@ body.reader-sepia .reader-chapters-drawer{
       <div class="eyebrow">Estantería Personal</div>
       <div class="title-row">
         <h1 class="brand-title">MyLector</h1>
-        <button id="toggleFolderPanelBtn" class="gear-btn" type="button" title="Configuración y carpetas" aria-label="Configuración y carpetas" aria-expanded="false" aria-controls="folderPanel">
-          <span>⚙</span>
-        </button>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <button id="openGlobalStatsBtn" class="gear-btn" type="button" title="Estadísticas globales de lectura" aria-label="Estadísticas globales de lectura">
+            <span>📊</span>
+          </button>
+          <button id="toggleFolderPanelBtn" class="gear-btn" type="button" title="Configuración y carpetas" aria-label="Configuración y carpetas" aria-expanded="false" aria-controls="folderPanel">
+            <span>⚙</span>
+          </button>
+        </div>
       </div>
     </div>
     <input id="epubFileInput" type="file" accept=".epub,application/epub+zip" multiple style="display:none">
@@ -923,7 +1113,7 @@ body.reader-sepia .reader-chapters-drawer{
     </div>
   </section>
 
-  <footer class="version-tag">MyLector · v1.1.7</footer>
+  <footer class="version-tag">MyLector · v1.1.8</footer>
 </div>
 
 <div id="readerView" class="reader-view hidden" role="dialog" aria-modal="true" aria-label="Lector EPUB">
@@ -933,6 +1123,9 @@ body.reader-sepia .reader-chapters-drawer{
       <div id="readerChapter" class="reader-chapter">Capítulo</div>
     </div>
     <div class="reader-top-actions">
+      <button id="openBookStatsBtn" class="r-btn" type="button" title="Estadísticas de este libro">
+        <span>📊 Datos</span>
+      </button>
       <button id="toggleSettingsBtn" class="r-btn" type="button" aria-expanded="false" aria-controls="readerSettingsDrawer">
         <span>⚙ Visualización</span>
       </button>
@@ -1017,11 +1210,32 @@ body.reader-sepia .reader-chapters-drawer{
   </div>
 </div>
 
+
+<div id="globalStatsModal" class="stats-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="globalStatsTitle">
+  <div class="stats-modal">
+    <div class="stats-modal-head">
+      <h2 id="globalStatsTitle" class="stats-modal-title">📊 Estadísticas globales de lectura</h2>
+      <button id="closeGlobalStatsBtn" class="btn" type="button">✕ Cerrar</button>
+    </div>
+    <div id="globalStatsBody" class="stats-modal-body"></div>
+  </div>
+</div>
+
+<div id="bookStatsModal" class="stats-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bookStatsTitle">
+  <div class="stats-modal dark">
+    <div class="stats-modal-head">
+      <h2 id="bookStatsTitle" class="stats-modal-title">📊 Datos del libro</h2>
+      <button id="closeBookStatsBtn" class="r-btn" type="button">✕ Cerrar</button>
+    </div>
+    <div id="bookStatsBody" class="stats-modal-body"></div>
+  </div>
+</div>
+
 <script>
 (function(){
 'use strict';
 
-const APP_VERSION = '1.1.7';
+const APP_VERSION = '1.1.8';
 const STORAGE_BOOKS = 'mylector_v3_books_v1';
 const STORAGE_PREFS = 'mylector_v3_prefs_v1';
 const IDB_NAME = 'MyLectorHandlesDB';
@@ -1237,6 +1451,14 @@ function mergeExternalState(raw, onlyIfNewer=true){
         existing.progress = Number(inc.progress || 0);
         existing.startedReading = !!inc.startedReading;
         existing.dnf = !!inc.dnf;
+        if(inc.startedAt && !existing.startedAt) existing.startedAt = inc.startedAt;
+        if(inc.completedAt && !existing.completedAt) existing.completedAt = inc.completedAt;
+        if(inc.dnfAt && !existing.dnfAt) existing.dnfAt = inc.dnfAt;
+        if(inc.lastReadAt) existing.lastReadAt = inc.lastReadAt;
+        if(inc.abandonedPct !== undefined && inc.abandonedPct !== null) existing.abandonedPct = inc.abandonedPct;
+        existing.pagesRead = Math.max(Number(existing.pagesRead || 0), Number(inc.pagesRead || 0));
+        existing.secondsRead = Math.max(Number(existing.secondsRead || 0), Number(inc.secondsRead || 0));
+        existing.sessionsCount = Math.max(Number(existing.sessionsCount || 0), Number(inc.sessionsCount || 0));
         if(inc.addedAt) existing.addedAt = inc.addedAt;
         existing.updatedAt = inc.updatedAt || new Date().toISOString();
         updated++;
@@ -1253,11 +1475,33 @@ function mergeExternalState(raw, onlyIfNewer=true){
         progress: Number(inc.progress || 0),
         startedReading: !!inc.startedReading,
         dnf: !!inc.dnf,
+        startedAt: inc.startedAt || '',
+        completedAt: inc.completedAt || '',
+        dnfAt: inc.dnfAt || '',
+        lastReadAt: inc.lastReadAt || '',
+        abandonedPct: inc.abandonedPct ?? null,
+        pagesRead: Number(inc.pagesRead || 0),
+        secondsRead: Number(inc.secondsRead || 0),
+        sessionsCount: Number(inc.sessionsCount || 0),
         addedAt: inc.addedAt || inc.updatedAt || new Date().toISOString(),
         updatedAt: inc.updatedAt || new Date().toISOString()
       });
       added++;
     }
+  }
+  if(raw.stats && raw.stats.daily && typeof raw.stats.daily === 'object'){
+    Object.entries(raw.stats.daily).forEach(([dayKey, incDay])=>{
+      if(!incDay || typeof incDay !== 'object') return;
+      const cur = dailyStats[dayKey] || { date: dayKey, secondsRead: 0, pagesRead: 0, sessions: 0, bookIds: [], hours: {} };
+      cur.secondsRead = Math.max(Number(cur.secondsRead || 0), Number(incDay.secondsRead || 0));
+      cur.pagesRead = Math.max(Number(cur.pagesRead || 0), Number(incDay.pagesRead || 0));
+      cur.sessions = Math.max(Number(cur.sessions || 0), Number(incDay.sessions || 0));
+      const mergedBooks = new Set([...(Array.isArray(cur.bookIds) ? cur.bookIds : []), ...(Array.isArray(incDay.bookIds) ? incDay.bookIds : [])]);
+      cur.bookIds = Array.from(mergedBooks);
+      cur.hours = Object.assign({}, cur.hours || {}, incDay.hours || {});
+      dailyStats[dayKey] = cur;
+    });
+    saveDailyStats();
   }
   savePrefs();
   saveBooksMeta();
@@ -1963,10 +2207,18 @@ function syncDnfButton(){
 
 function toggleBookDnf(){
   if(!activeBook) return;
+  ensureBookStatsFields(activeBook);
   activeBook.dnf = !activeBook.dnf;
-  if(!activeBook.dnf && (activeBook.progress || 0) === 0){
-    activeBook.startedReading = true;
-    activeBook.progress = 1;
+  if(activeBook.dnf){
+    activeBook.dnfAt = new Date().toISOString();
+    activeBook.abandonedPct = Number(activeBook.progress || 0);
+  } else {
+    activeBook.dnfAt = '';
+    if((activeBook.progress || 0) === 0){
+      activeBook.startedReading = true;
+      activeBook.progress = 1;
+      if(!activeBook.startedAt) activeBook.startedAt = new Date().toISOString();
+    }
   }
   activeBook.updatedAt = new Date().toISOString();
   saveBooksMeta();
@@ -1986,6 +2238,10 @@ function markBookAsUnread(){
   activeBook.progress = 0;
   activeBook.startedReading = false;
   activeBook.dnf = false;
+  activeBook.startedAt = '';
+  activeBook.completedAt = '';
+  activeBook.dnfAt = '';
+  activeBook.abandonedPct = null;
   activeBook.updatedAt = new Date().toISOString();
   saveBooksMeta();
   syncDnfButton();
@@ -2018,12 +2274,15 @@ function applyPageTransform(animate=true){
     }
 
     let pct = 0;
+    ensureBookStatsFields(activeBook);
     if(isAtVeryStart && !activeBook.startedReading){
       pct = 0;
     } else if(currentBookPage >= bookTotalPages){
       pct = 100;
+      if(!activeBook.completedAt) activeBook.completedAt = new Date().toISOString();
     } else {
       pct = Math.max(1, Math.min(99, Math.round((currentBookPage / bookTotalPages) * 100)));
+      if(pct > 0 && !activeBook.startedAt) activeBook.startedAt = new Date().toISOString();
     }
 
     $('readerProgressLabel').textContent = `${pct}%`;
@@ -2119,6 +2378,7 @@ async function openReader(bookId){
   $('readerView').classList.remove('bars-hidden');
   $('readerView').classList.remove('hidden');
   renderChapter(parsed, savedPageIdx);
+  startReadingSession(activeBook);
 }
 
 function renderChapter(parsed, targetPage=0){
@@ -2260,6 +2520,423 @@ if(cloudSyncToggleEl){
   });
 }
 
+
+const STORAGE_STATS = 'mylector_v3_stats_v1';
+let dailyStats = loadDailyStats();
+let sessionState = null;
+
+function loadDailyStats(){
+  try{
+    const raw = localStorage.getItem(STORAGE_STATS);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return (parsed && typeof parsed === 'object') ? parsed : {};
+  }catch(_){
+    return {};
+  }
+}
+
+function saveDailyStats(){
+  try{ localStorage.setItem(STORAGE_STATS, JSON.stringify(dailyStats)); }catch(_){}
+  try{ saveParsedBookToDb('__meta_stats__', dailyStats); }catch(_){}
+}
+
+function getDateKey(dateObj = new Date()){
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function formatDateEs(isoStr){
+  if(!isoStr) return 'Sin registrar';
+  const dt = new Date(isoStr);
+  if(isNaN(dt.getTime())) return 'Sin registrar';
+  return dt.toLocaleString('es-ES', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+function formatDurationHuman(totalSeconds){
+  const sec = Math.max(0, Math.round(Number(totalSeconds) || 0));
+  if(sec < 60) return `${sec} s`;
+  const mins = Math.round(sec / 60);
+  if(mins < 60) return `${mins} min`;
+  const hrs = Math.floor(mins / 60);
+  const remMin = mins % 60;
+  return remMin > 0 ? `${hrs} h ${remMin} min` : `${hrs} h`;
+}
+
+function ensureBookStatsFields(book){
+  if(!book || typeof book !== 'object') return book;
+  if(typeof book.pagesRead !== 'number') book.pagesRead = 0;
+  if(typeof book.secondsRead !== 'number') book.secondsRead = 0;
+  if(typeof book.sessionsCount !== 'number') book.sessionsCount = 0;
+  if(!('startedAt' in book)) book.startedAt = '';
+  if(!('completedAt' in book)) book.completedAt = '';
+  if(!('dnfAt' in book)) book.dnfAt = '';
+  if(!('lastReadAt' in book)) book.lastReadAt = '';
+  if(!('abandonedPct' in book)) book.abandonedPct = null;
+
+  const hasProgress = !!book.startedReading || (Number(book.progress || 0) > 0);
+  if(hasProgress && !book.startedAt){
+    book.startedAt = book.addedAt || book.updatedAt || new Date().toISOString();
+  }
+  if(Number(book.progress || 0) >= 100 && !book.completedAt){
+    book.completedAt = book.updatedAt || new Date().toISOString();
+  }
+  if(book.dnf && !book.dnfAt){
+    book.dnfAt = book.updatedAt || new Date().toISOString();
+    if(book.abandonedPct === null || book.abandonedPct === undefined){
+      book.abandonedPct = Number(book.progress || 0);
+    }
+  }
+  return book;
+}
+
+function normalizeAllBooksStats(){
+  let changed = false;
+  for(const b of booksMeta){
+    const prevStarted = b.startedAt;
+    const prevCompleted = b.completedAt;
+    const prevDnfAt = b.dnfAt;
+    const prevPages = b.pagesRead;
+    const prevSec = b.secondsRead;
+    const prevSess = b.sessionsCount;
+    ensureBookStatsFields(b);
+    if(
+      b.startedAt !== prevStarted ||
+      b.completedAt !== prevCompleted ||
+      b.dnfAt !== prevDnfAt ||
+      b.pagesRead !== prevPages ||
+      b.secondsRead !== prevSec ||
+      b.sessionsCount !== prevSess
+    ){
+      changed = true;
+    }
+  }
+  if(changed) saveBooksMeta();
+}
+
+function startReadingSession(book){
+  if(!book) return;
+  ensureBookStatsFields(book);
+  const nowMs = Date.now();
+  sessionState = {
+    bookId: book.id,
+    startedMs: nowMs,
+    lastTickMs: nowMs,
+    activeSeconds: 0,
+    lastBookPage: getCurrentBookPageNumber(),
+    pagesAdvanced: 0,
+    startHour: new Date(nowMs).getHours()
+  };
+}
+
+function flushActiveSessionTick(nowMs = Date.now()){
+  if(!sessionState) return;
+  const isVisible = (typeof document === 'undefined') || (document.visibilityState === 'visible');
+  if(!isVisible || !activeBook || activeBook.id !== sessionState.bookId){
+    sessionState.lastTickMs = nowMs;
+    return;
+  }
+  const deltaSec = Math.max(0, (nowMs - sessionState.lastTickMs) / 1000);
+  // Cap single-tick delta to 120s to avoid inflating time if device slept unexpectedly
+  const safeDelta = Math.min(120, deltaSec);
+  sessionState.activeSeconds += safeDelta;
+  sessionState.lastTickMs = nowMs;
+
+  const curPage = getCurrentBookPageNumber();
+  if(curPage > sessionState.lastBookPage){
+    sessionState.pagesAdvanced += (curPage - sessionState.lastBookPage);
+  }
+  sessionState.lastBookPage = curPage;
+}
+
+function commitReadingSession(reason = 'close'){
+  if(!sessionState) return;
+  flushActiveSessionTick(Date.now());
+  const book = booksMeta.find(b => b.id === sessionState.bookId) || activeBook;
+  const sec = Math.round(sessionState.activeSeconds);
+  const pages = Math.max(0, Math.round(sessionState.pagesAdvanced));
+  const hourKey = String(sessionState.startHour ?? new Date().getHours());
+  const dayKey = getDateKey(new Date());
+
+  if(book){
+    ensureBookStatsFields(book);
+    if(sec > 0 || pages > 0 || !book.startedReading){
+      if(!book.startedAt && (sec > 0 || pages > 0 || Number(book.progress || 0) > 0)){
+        book.startedAt = new Date().toISOString();
+      }
+      if(sec > 0 || pages > 0){
+        book.secondsRead = (book.secondsRead || 0) + sec;
+        book.pagesRead = (book.pagesRead || 0) + pages;
+        book.sessionsCount = (book.sessionsCount || 0) + 1;
+        book.lastReadAt = new Date().toISOString();
+      }
+      if(Number(book.progress || 0) >= 100 && !book.completedAt){
+        book.completedAt = new Date().toISOString();
+      }
+      book.updatedAt = new Date().toISOString();
+      saveBooksMeta();
+    }
+  }
+
+  if(sec > 0 || pages > 0){
+    if(!dailyStats[dayKey]){
+      dailyStats[dayKey] = {
+        date: dayKey,
+        secondsRead: 0,
+        pagesRead: 0,
+        sessions: 0,
+        bookIds: [],
+        hours: {}
+      };
+    }
+    const dayEntry = dailyStats[dayKey];
+    dayEntry.secondsRead = Number(dayEntry.secondsRead || 0) + sec;
+    dayEntry.pagesRead = Number(dayEntry.pagesRead || 0) + pages;
+    dayEntry.sessions = Number(dayEntry.sessions || 0) + 1;
+    if(book && Array.isArray(dayEntry.bookIds) && !dayEntry.bookIds.includes(book.id)){
+      dayEntry.bookIds.push(book.id);
+    }
+    if(!dayEntry.hours || typeof dayEntry.hours !== 'object') dayEntry.hours = {};
+    dayEntry.hours[hourKey] = Number(dayEntry.hours[hourKey] || 0) + sec;
+    saveDailyStats();
+  }
+
+  if(reason === 'close'){
+    sessionState = null;
+  } else if(sessionState){
+    sessionState.activeSeconds = 0;
+    sessionState.pagesAdvanced = 0;
+    sessionState.lastTickMs = Date.now();
+  }
+}
+
+function computeStreaks(statsMap){
+  const activeDays = Object.keys(statsMap || {})
+    .filter(k => (Number(statsMap[k]?.secondsRead || 0) > 0) || (Number(statsMap[k]?.pagesRead || 0) > 0))
+    .sort();
+  if(!activeDays.length) return { currentStreak: 0, bestStreak: 0, activeDaysCount: 0 };
+
+  let best = 1;
+  let run = 1;
+  for(let i = 1; i < activeDays.length; i++){
+    const prev = new Date(activeDays[i - 1] + 'T00:00:00');
+    const curr = new Date(activeDays[i] + 'T00:00:00');
+    const diffDays = Math.round((curr - prev) / 86400000);
+    if(diffDays === 1){
+      run++;
+      if(run > best) best = run;
+    } else {
+      run = 1;
+    }
+  }
+
+  const todayKey = getDateKey(new Date());
+  const yesterdayKey = getDateKey(new Date(Date.now() - 86400000));
+  const lastDay = activeDays[activeDays.length - 1];
+  let current = 0;
+  if(lastDay === todayKey || lastDay === yesterdayKey){
+    current = 1;
+    for(let i = activeDays.length - 1; i > 0; i--){
+      const curr = new Date(activeDays[i] + 'T00:00:00');
+      const prev = new Date(activeDays[i - 1] + 'T00:00:00');
+      if(Math.round((curr - prev) / 86400000) === 1){
+        current++;
+      } else {
+        break;
+      }
+    }
+  }
+
+  return { currentStreak: current, bestStreak: best, activeDaysCount: activeDays.length };
+}
+
+function renderGlobalStatsModal(){
+  normalizeAllBooksStats();
+  const body = $('globalStatsBody');
+  if(!body) return;
+
+  let totalSeconds = 0;
+  let totalPagesRead = 0;
+  let totalSessions = 0;
+  const hourTotals = {};
+
+  Object.values(dailyStats || {}).forEach(d => {
+    totalSeconds += Number(d?.secondsRead || 0);
+    totalPagesRead += Number(d?.pagesRead || 0);
+    totalSessions += Number(d?.sessions || 0);
+    if(d?.hours && typeof d.hours === 'object'){
+      Object.entries(d.hours).forEach(([h, s]) => {
+        hourTotals[h] = Number(hourTotals[h] || 0) + Number(s || 0);
+      });
+    }
+  });
+
+  // Fallback sum from books if dailyStats is empty
+  if(totalSeconds === 0 && totalPagesRead === 0){
+    booksMeta.forEach(b => {
+      totalSeconds += Number(b.secondsRead || 0);
+      totalPagesRead += Number(b.pagesRead || 0);
+      totalSessions += Number(b.sessionsCount || 0);
+    });
+  }
+
+  const { currentStreak, bestStreak, activeDaysCount } = computeStreaks(dailyStats);
+  const avgPagesPerHour = totalSeconds > 0 ? Math.round((totalPagesRead / totalSeconds) * 3600) : 0;
+
+  const readingCount = booksMeta.filter(b => !b.dnf && (b.progress || 0) > 0 && (b.progress || 0) < 100).length;
+  const readCount = booksMeta.filter(b => !b.dnf && (b.progress || 0) >= 100).length;
+  const dnfCount = booksMeta.filter(b => !!b.dnf).length;
+
+  // Last 7 days bar chart
+  const last7Keys = [];
+  for(let i = 6; i >= 0; i--){
+    last7Keys.push(getDateKey(new Date(Date.now() - i * 86400000)));
+  }
+  const maxDaySec = Math.max(1, ...last7Keys.map(k => Number(dailyStats[k]?.secondsRead || 0)));
+
+  let peakSlotLabel = 'Sin datos suficientes';
+  const topHourEntry = Object.entries(hourTotals).sort((a, b) => b[1] - a[1])[0];
+  if(topHourEntry && Number(topHourEntry[1]) > 0){
+    const h = Number(topHourEntry[0]);
+    if(h >= 6 && h < 12) peakSlotLabel = `Mañanas (sobre las ${h}:00)`;
+    else if(h >= 12 && h < 20) peakSlotLabel = `Tardes (sobre las ${h}:00)`;
+    else peakSlotLabel = `Noches / madrugada (sobre las ${h}:00)`;
+  }
+
+  const recentCompleted = booksMeta
+    .filter(b => b.completedAt)
+    .sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt))
+    .slice(0, 3);
+
+  const recentDnf = booksMeta
+    .filter(b => b.dnf && b.dnfAt)
+    .sort((a, b) => new Date(b.dnfAt) - new Date(a.dnfAt))
+    .slice(0, 3);
+
+  const barsHtml = last7Keys.map(k => {
+    const entry = dailyStats[k] || {};
+    const sec = Number(entry.secondsRead || 0);
+    const pct = Math.max(4, Math.min(100, Math.round((sec / maxDaySec) * 100)));
+    const shortLbl = k.slice(8, 10) + '/' + k.slice(5, 7);
+    return `
+      <div class="daily-col" title="${k}: ${formatDurationHuman(sec)} · ${Number(entry.pagesRead || 0)} pág.">
+        <div class="daily-bar-track">
+          <div class="daily-bar-fill" style="height:${sec > 0 ? pct : 0}%"></div>
+        </div>
+        <span class="daily-lbl">${shortLbl}</span>
+      </div>
+    `;
+  }).join('');
+
+  body.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-val">${formatDurationHuman(totalSeconds)}</span>
+        <span class="kpi-lbl">Tiempo leído</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-val">${totalPagesRead}</span>
+        <span class="kpi-lbl">Páginas avanzadas</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-val">${avgPagesPerHour} pág/h</span>
+        <span class="kpi-lbl">Velocidad media</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-val">${currentStreak} d</span>
+        <span class="kpi-lbl">Racha actual (máx. ${bestStreak} d)</span>
+      </div>
+    </div>
+
+    <div class="stats-box">
+      <h3>Actividad últimos 7 días (tiempo de lectura)</h3>
+      <div class="daily-bars">${barsHtml}</div>
+    </div>
+
+    <div class="stats-box">
+      <h3>Hábitos y estantería</h3>
+      <div class="milestone-row"><span>Días activos de lectura</span><strong>${activeDaysCount} días (${totalSessions} sesiones)</strong></div>
+      <div class="milestone-row"><span>Franja horaria habitual</span><strong>${peakSlotLabel}</strong></div>
+      <div class="milestone-row"><span>Estado de la librería</span><strong>${readingCount} leyendo · ${readCount} leídos · ${dnfCount} DNF</strong></div>
+    </div>
+
+    <div class="stats-box">
+      <h3>Últimos hitos (terminados y DNF)</h3>
+      ${recentCompleted.length ? recentCompleted.map(b => `
+        <div class="milestone-row">
+          <span>✓ ${b.title}</span>
+          <strong>${formatDateEs(b.completedAt)}</strong>
+        </div>
+      `).join('') : '<p class="stats-note">Aún no hay libros terminados al 100 % con fecha registrada.</p>'}
+      ${recentDnf.map(b => `
+        <div class="milestone-row">
+          <span>✕ DNF · ${b.title} (${b.abandonedPct ?? b.progress ?? 0}%)</span>
+          <strong>${formatDateEs(b.dnfAt)}</strong>
+        </div>
+      `).join('')}
+    </div>
+
+    <p class="stats-note">
+      Los datos se consolidan al cerrar el libro o salir de la app y se incluyen en tu copia <strong>.json</strong> y en <code>mylector-estado.json</code>.
+    </p>
+  `;
+}
+
+function renderBookStatsModal(){
+  const body = $('bookStatsBody');
+  if(!body || !activeBook) return;
+  ensureBookStatsFields(activeBook);
+
+  const sec = Number(activeBook.secondsRead || 0);
+  const pages = Number(activeBook.pagesRead || 0);
+  const sessions = Number(activeBook.sessionsCount || 0);
+  const speedPph = sec > 0 ? Math.round((pages / sec) * 3600) : 0;
+  const curBookPage = getCurrentBookPageNumber();
+  const remPages = Math.max(0, (bookTotalPages || 1) - curBookPage);
+  const estRemSec = speedPph > 0 ? Math.round((remPages / speedPph) * 3600) : 0;
+
+  body.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-val">${Number(activeBook.progress || 0)}%</span>
+        <span class="kpi-lbl">Progreso (Pág. ${curBookPage}/${bookTotalPages})</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-val">${formatDurationHuman(sec)}</span>
+        <span class="kpi-lbl">Tiempo en este libro</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-val">${pages}</span>
+        <span class="kpi-lbl">Páginas avanzadas</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-val">${speedPph > 0 ? speedPph + ' pág/h' : '—'}</span>
+        <span class="kpi-lbl">Ritmo (${estRemSec > 0 ? '~' + formatDurationHuman(estRemSec) + ' rest.' : 'sin estimación'})</span>
+      </div>
+    </div>
+
+    <div class="stats-box">
+      <h3>Hitos de este libro</h3>
+      <div class="milestone-row"><span>Empezado</span><strong>${formatDateEs(activeBook.startedAt)}</strong></div>
+      <div class="milestone-row"><span>Última lectura</span><strong>${formatDateEs(activeBook.lastReadAt || activeBook.updatedAt)}</strong></div>
+      <div class="milestone-row"><span>Terminado (100 %)</span><strong>${formatDateEs(activeBook.completedAt)}</strong></div>
+      <div class="milestone-row"><span>Abandonado (DNF)</span><strong>${activeBook.dnf ? formatDateEs(activeBook.dnfAt) + ' (' + (activeBook.abandonedPct ?? activeBook.progress ?? 0) + '%)' : 'No'}</strong></div>
+      <div class="milestone-row"><span>Sesiones registradas</span><strong>${sessions}</strong></div>
+    </div>
+
+    <p class="stats-note">
+      Las páginas y tiempos de la sesión abierta se suman automáticamente al pulsar <strong>Cerrar</strong> o al salir de la aplicación.
+    </p>
+  `;
+}
+
 function buildBackupPayload(){
   return {
     app: 'MyLector',
@@ -2277,19 +2954,33 @@ function buildBackupPayload(){
       lineHeightIdx: prefs.lineHeightIdx,
       colWidthIdx: prefs.colWidthIdx
     },
-    books: booksMeta.map(b => ({
-      id: b.id,
-      title: b.title,
-      author: b.author,
-      folder: b.folder || '',
-      chapterIdx: Number(b.chapterIdx || 0),
-      pageIdx: Number(b.pageIdx || 0),
-      progress: Number(b.progress || 0),
-      startedReading: !!b.startedReading,
-      dnf: !!b.dnf,
-      addedAt: b.addedAt || b.updatedAt || new Date().toISOString(),
-      updatedAt: b.updatedAt || new Date().toISOString()
-    }))
+    stats: {
+      daily: dailyStats || {}
+    },
+    books: booksMeta.map(b => {
+      ensureBookStatsFields(b);
+      return {
+        id: b.id,
+        title: b.title,
+        author: b.author,
+        folder: b.folder || '',
+        chapterIdx: Number(b.chapterIdx || 0),
+        pageIdx: Number(b.pageIdx || 0),
+        progress: Number(b.progress || 0),
+        startedReading: !!b.startedReading,
+        dnf: !!b.dnf,
+        startedAt: b.startedAt || '',
+        completedAt: b.completedAt || '',
+        dnfAt: b.dnfAt || '',
+        lastReadAt: b.lastReadAt || '',
+        abandonedPct: b.abandonedPct ?? null,
+        pagesRead: Number(b.pagesRead || 0),
+        secondsRead: Number(b.secondsRead || 0),
+        sessionsCount: Number(b.sessionsCount || 0),
+        addedAt: b.addedAt || b.updatedAt || new Date().toISOString(),
+        updatedAt: b.updatedAt || new Date().toISOString()
+      };
+    })
   };
 }
 
@@ -2387,37 +3078,7 @@ if(importBackupInput){
         if(typeof raw.prefs.colWidthIdx === 'number') prefs.colWidthIdx = raw.prefs.colWidthIdx;
       }
 
-      let updatedCount = 0;
-      let addedCount = 0;
-      for(const inc of raw.books){
-        if(!inc || !inc.id) continue;
-        const existing = booksMeta.find(b => b.id === inc.id);
-        if(existing){
-          existing.chapterIdx = Number(inc.chapterIdx || 0);
-          existing.pageIdx = Number(inc.pageIdx || 0);
-          existing.progress = Number(inc.progress || 0);
-          existing.startedReading = !!inc.startedReading;
-          existing.updatedAt = inc.updatedAt || new Date().toISOString();
-          updatedCount++;
-        } else {
-          booksMeta.push({
-            id: String(inc.id),
-            title: String(inc.title || 'Sin título'),
-            author: String(inc.author || 'Autor desconocido'),
-            coverDataUrl: '',
-            folder: String(inc.folder || ''),
-            chapterIdx: Number(inc.chapterIdx || 0),
-            pageIdx: Number(inc.pageIdx || 0),
-            progress: Number(inc.progress || 0),
-            startedReading: !!inc.startedReading,
-            updatedAt: inc.updatedAt || new Date().toISOString()
-          });
-          addedCount++;
-        }
-      }
-
-      savePrefs();
-      saveBooksMeta();
+      const { updated: updatedCount, added: addedCount } = mergeExternalState(raw, false);
       applyPrefs();
       renderLibrary();
       setStatus(`Respaldo importado: ${updatedCount} actualizado(s) y ${addedCount} añadido(s).`, true);
@@ -2562,12 +3223,25 @@ $('readerArticle').addEventListener('click', e=>{
 });
 
 $('closeReaderBtn').addEventListener('click', async ()=>{
+  commitReadingSession('close');
   $('readerView').classList.add('hidden');
   activeBook = null;
   renderLibrary();
   if(currentDirHandle){
     await writeStateToDirHandle(currentDirHandle);
   }
+});
+
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'hidden' && activeBook){
+    commitReadingSession('background');
+  } else if(document.visibilityState === 'visible' && sessionState){
+    sessionState.lastTickMs = Date.now();
+  }
+});
+
+window.addEventListener('pagehide', ()=>{
+  if(activeBook) commitReadingSession('background');
 });
 
 const unreadBtn = $('markUnreadBtn');
@@ -2756,7 +3430,60 @@ if(brightnessSliderEl){
   });
 }
 
+
+const openGlobalStatsBtn = $('openGlobalStatsBtn');
+if(openGlobalStatsBtn){
+  openGlobalStatsBtn.addEventListener('click', ()=>{
+    renderGlobalStatsModal();
+    $('globalStatsModal').classList.remove('hidden');
+  });
+}
+const closeGlobalStatsBtn = $('closeGlobalStatsBtn');
+if(closeGlobalStatsBtn){
+  closeGlobalStatsBtn.addEventListener('click', ()=>{
+    $('globalStatsModal').classList.add('hidden');
+  });
+}
+const globalStatsModal = $('globalStatsModal');
+if(globalStatsModal){
+  globalStatsModal.addEventListener('click', e=>{
+    if(e.target === globalStatsModal) globalStatsModal.classList.add('hidden');
+  });
+}
+
+const openBookStatsBtn = $('openBookStatsBtn');
+if(openBookStatsBtn){
+  openBookStatsBtn.addEventListener('click', e=>{
+    e.stopPropagation();
+    if(!activeBook) return;
+    flushActiveSessionTick(Date.now());
+    renderBookStatsModal();
+    $('bookStatsModal').classList.remove('hidden');
+  });
+}
+const closeBookStatsBtn = $('closeBookStatsBtn');
+if(closeBookStatsBtn){
+  closeBookStatsBtn.addEventListener('click', e=>{
+    e.stopPropagation();
+    $('bookStatsModal').classList.add('hidden');
+  });
+}
+const bookStatsModal = $('bookStatsModal');
+if(bookStatsModal){
+  bookStatsModal.addEventListener('click', e=>{
+    if(e.target === bookStatsModal) bookStatsModal.classList.add('hidden');
+  });
+}
+
 (async function init(){
+  if(!dailyStats || Object.keys(dailyStats).length === 0){
+    const idbStats = await loadParsedBookFromDb('__meta_stats__');
+    if(idbStats && typeof idbStats === 'object'){
+      dailyStats = idbStats;
+      try{ localStorage.setItem(STORAGE_STATS, JSON.stringify(dailyStats)); }catch(_){}
+    }
+  }
+  normalizeAllBooksStats();
   if(!Array.isArray(booksMeta) || booksMeta.length === 0){
     const idbBooks = await loadParsedBookFromDb('__meta_books__');
     if(Array.isArray(idbBooks) && idbBooks.length > 0){
